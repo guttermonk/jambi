@@ -54,7 +54,18 @@ serde_json = "1.0"
 dirs = "7.0"
 
 # Logging
-tracing = "0.1"
+#
+# default-features = false drops `attributes` -- the `#[instrument]` macro,
+# which nothing here uses -- and keeps `std`, which is the half that lets
+# tracing find a global subscriber.
+#
+# This only reaches a build without the tray. zbus asks for tracing with its
+# defaults and ksni requires zbus outright, so `attributes` comes back the
+# moment the tray feature is on, which is most of the time. Worth the line
+# anyway: a headless `--no-default-features --features cli,formats` build then
+# stops compiling a proc-macro crate, with syn under it, for an attribute it
+# never writes.
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # Time handling. jiff rather than chrono: chrono is deprecated as of 0.4.46
