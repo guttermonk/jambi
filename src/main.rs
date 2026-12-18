@@ -1541,7 +1541,7 @@ fn format_as_json(results: &[(PathBuf, vosk_engine::VoskResult)]) -> Result<Stri
     let output = json!({
         "transcriptions": json_results,
         "total_files": results.len(),
-        "timestamp": chrono::Utc::now().to_rfc3339()
+        "timestamp": jiff::Timestamp::now().to_string()
     });
     
     Ok(serde_json::to_string_pretty(&output)?)

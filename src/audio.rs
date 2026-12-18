@@ -8,7 +8,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, Host, Stream, StreamConfig, BufferSize};
 use std::sync::{Arc, Mutex};
 use std::path::{Path, PathBuf};
-use chrono::Utc;
+use jiff::Timestamp;
 use hound::{WavSpec, WavWriter};
 use std::io::BufWriter;
 use std::fs::File;
@@ -425,7 +425,7 @@ impl AudioRecorder {
     pub async fn start_recording(&mut self) -> Result<String> {
         // Generate recording ID and file path
         let recording_id = generate_recording_id();
-        let timestamp = Utc::now().format("%Y%m%d_%H%M%S").to_string();
+        let timestamp = Timestamp::now().strftime("%Y%m%d_%H%M%S").to_string();
         let filename = format!("recording_{}_{}.wav", timestamp, recording_id);
         let file_path = self.config.output_dir.join(&filename);
 
@@ -774,6 +774,29 @@ mod tests {
         assert!(id2.starts_with("rec_"));
         assert_ne!(id1, id2);
         assert_eq!(id1.len(), 12); // "rec_" + 8 hex chars
+    }
+
+    /// The recording filename carries this timestamp, so its shape is part of
+    /// what `jambi` writes to disk. jiff formats a `Timestamp` in UTC, which is
+    /// what `chrono::Utc` did here before; the hour is checked against the
+    /// epoch directly rather than against jiff, so a local-time regression
+    /// cannot pass by agreeing with itself.
+    #[test]
+    fn test_recording_timestamp_is_utc() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+
+        let stamp = Timestamp::now().strftime("%Y%m%d_%H%M%S").to_string();
+        let secs = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+
+        assert_eq!(stamp.len(), 15, "expected YYYYMMDD_HHMMSS, got {stamp}");
+        assert_eq!(&stamp[8..9], "_");
+        assert!(stamp.chars().filter(|c| *c != '_').all(|c| c.is_ascii_digit()));
+
+        let hour: u64 = stamp[9..11].parse().unwrap();
+        assert_eq!(hour, secs % 86_400 / 3_600);
     }
 
     #[test]

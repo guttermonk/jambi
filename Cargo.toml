@@ -57,8 +57,16 @@ dirs = "7.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
-# Time handling
-chrono = { version = "0.4", features = ["serde"] }
+# Time handling. jiff rather than chrono: chrono is deprecated as of 0.4.46
+# and carries RUSTSEC-2026-0543, and jiff is what its own README points at.
+#
+# default-features = false drops the whole time zone story -- no tzdb bundle,
+# no /usr/share/zoneinfo reader, no windows-link. Both uses here are UTC
+# instants, so a zone database would be weight for nothing. What is left is
+# `Timestamp::now` and `strftime`, and jiff-core is the only crate compiled
+# under it -- the jiff-static, log, portable-atomic and serde_core lines beside
+# it in Cargo.lock are the optional deps the lockfile records either way.
+jiff = { version = "1.1", default-features = false, features = ["std"] }
 
 # CLI interface
 clap = { version = "4.4", features = ["derive"], optional = true }
